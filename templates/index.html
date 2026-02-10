@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>VAR Tennis Pro - Análisis HFR</title>
+    <title>PadelVAR - Análisis HFR</title>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/static/css/styles.css">
 </head>
@@ -15,7 +15,6 @@
             <!-- SCREEN 1: LIVE VIEW -->
             <section id="liveView" class="view-container">
                 <header class="live-header">
-                    <div class="logo">VAR<span>TENNIS</span>PRO</div>
                     <div class="logo">
                         <span class="logo-accent">PADEL</span>VAR
                     </div>
@@ -81,6 +80,23 @@
             </section>
         </main>
     </div>
+
+    <!-- LOADER OVERLAY -->
+    <div id="loaderOverlay" class="loader-overlay hidden">
+        <div class="loader-content">
+            <div class="spinner"></div>
+            <h2 id="loaderStatus">PROCESANDO VIDEO...</h2>
+            <div id="downloadInfo" class="download-info hidden">
+                <progress id="downloadProgress" value="0" max="100"></progress>
+                <div class="progress-labels">
+                    <span id="progressPercent">0%</span>
+                    <span id="progressSize">0MB / 0MB</span>
+                </div>
+            </div>
+            <p class="loader-tip">Estamos preparando los 45 segundos de alta fidelidad para el análisis.</p>
+        </div>
+    </div>
+
     <script src="/static/js/var.js"></script>
 </body>
 

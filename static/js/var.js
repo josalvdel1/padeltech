@@ -36,18 +36,68 @@ btnStart.addEventListener('click', async () => {
 });
 
 btnSave.addEventListener('click', async () => {
-    btnSave.textContent = "PROCESANDO VAR...";
-    const response = await fetch('/save_clip/10');
-    const data = await response.json();
+    const loaderOverlay = document.getElementById('loaderOverlay');
+    const loaderStatus = document.getElementById('loaderStatus');
+    const downloadInfo = document.getElementById('downloadInfo');
+    const downloadProgress = document.getElementById('downloadProgress');
+    const progressPercent = document.getElementById('progressPercent');
+    const progressSize = document.getElementById('progressSize');
 
-    if (data.url) {
-        // Load clip and switch to Analysis screen
-        video.src = data.url;
-        currentFPS = data.fps;
-        video.load();
+    // 1. Initial State: Processing on server
+    loaderOverlay.classList.remove('hidden');
+    loaderStatus.textContent = "PROCESANDO VIDEO...";
+    downloadInfo.classList.add('hidden');
+    btnSave.disabled = true;
 
-        btnSave.textContent = "GENERAR REPETICIÓN (VAR)";
-        switchView('analysis');
+    try {
+        const response = await fetch('/save_clip/45');
+        const data = await response.json();
+
+        if (data.url) {
+            // 2. Download phase: Track progress with XHR
+            loaderStatus.textContent = "DESCARGANDO CLIP...";
+            downloadInfo.classList.remove('hidden');
+
+            const xhr = new XMLHttpRequest();
+            xhr.open('GET', data.url, true);
+            xhr.responseType = 'blob';
+
+            xhr.onprogress = (event) => {
+                if (event.lengthComputable) {
+                    const percent = (event.loaded / event.total) * 100;
+                    downloadProgress.value = percent;
+                    progressPercent.textContent = `${Math.round(percent)}%`;
+
+                    const loadedMB = (event.loaded / (1024 * 1024)).toFixed(1);
+                    const totalMB = (event.total / (1024 * 1024)).toFixed(1);
+                    progressSize.textContent = `${loadedMB}MB / ${totalMB}MB`;
+                }
+            };
+
+            xhr.onload = () => {
+                if (xhr.status === 200) {
+                    const blob = xhr.response;
+                    const url = URL.createObjectURL(blob);
+
+                    video.src = url;
+                    currentFPS = data.fps;
+                    video.load();
+
+                    loaderOverlay.classList.add('hidden');
+                    switchView('analysis');
+                }
+            };
+
+            xhr.send();
+        } else {
+            alert("Error al procesar el VAR: " + (data.error || "Desconocido"));
+            loaderOverlay.classList.add('hidden');
+            btnSave.disabled = false;
+        }
+    } catch (err) {
+        console.error("VAR generation failed", err);
+        loaderOverlay.classList.add('hidden');
+        btnSave.disabled = false;
     }
 });
 
@@ -173,6 +223,8 @@ document.querySelectorAll('.btn-speed').forEach(btn => {
     });
 });
 
+video.addEventListener('loadedmetadata', updateUIInfo);
+
 video.addEventListener('timeupdate', () => {
     if (!video.paused) {
         const progress = (video.currentTime / video.duration) * 100;
@@ -181,17 +233,21 @@ video.addEventListener('timeupdate', () => {
     updateUIInfo();
 });
 
-function updateUIInfo() {
-    const time = video.currentTime;
-
+function formatTime(time) {
     const absTime = Math.abs(time);
     const minutes = Math.floor(absTime / 60);
     const seconds = Math.floor(absTime % 60);
     const ms = Math.floor((absTime % 1) * 1000);
+    return `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}.${ms.toString().padStart(3, '0')}`;
+}
 
-    currentTimeDisplay.textContent =
-        `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}.${ms.toString().padStart(3, '0')}`;
+function updateUIInfo() {
+    const time = video.currentTime;
+    const duration = video.duration || 0;
+
+    currentTimeDisplay.textContent = `${formatTime(time)} / ${formatTime(duration)}`;
 
     const currentFrame = Math.floor(time * currentFPS);
-    frameCounter.textContent = `Frame: ${currentFrame}`;
+    const totalFrames = Math.floor(duration * currentFPS);
+    frameCounter.textContent = `Frame: ${currentFrame} / ${totalFrames}`;
 }

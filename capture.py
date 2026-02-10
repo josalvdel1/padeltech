@@ -3,9 +3,10 @@ import threading
 import time
 from collections import deque
 import numpy as np
+import subprocess
 
 class HFRCapture:
-    def __init__(self, device_id=0, buffer_seconds=15, fps=180):
+    def __init__(self, device_id=0, buffer_seconds=45, fps=180):
         self.device_id = device_id
         self.fps = fps
         self.buffer_size = buffer_seconds * fps
@@ -20,13 +21,7 @@ class HFRCapture:
         self.cap.set(cv2.CAP_PROP_FRAME_WIDTH, 1280)
         self.cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 720)
         
-        # Disable auto-features for stability
-        self.cap.set(cv2.CAP_PROP_AUTOFOCUS, 0)
-        
-        # Increase Brightness/Gain for low-light HFR
-        self.cap.set(cv2.CAP_PROP_BRIGHTNESS, 150) # Range varies by camera, 150 is usually a safe boost
-        self.cap.set(cv2.CAP_PROP_GAIN, 100)       # Boost sensor Gain
-        
+        # Use default camera settings for maximum purity
         self.real_fps = 0
         self.capture_thread = None
 
@@ -75,8 +70,8 @@ class HFRCapture:
             if frame is not None:
                 timestamp = time.perf_counter_ns()
                 
-                # Compress to JPEG to save RAM
-                _, jpeg_frame = cv2.imencode('.jpg', frame, [cv2.IMWRITE_JPEG_QUALITY, 90])
+                # Compress to JPEG to save RAM (High quality 95)
+                _, jpeg_frame = cv2.imencode('.jpg', frame, [cv2.IMWRITE_JPEG_QUALITY, 95])
                 
                 with self.lock:
                     self.frame_buffer.append((timestamp, jpeg_frame))
@@ -107,18 +102,29 @@ class HFRCapture:
         duration_s = (end_ts - start_ts) / 1e9
         fps = len(frames) / duration_s if duration_s > 0 else self.fps
         
-        # Define codec
-        fourcc = cv2.VideoWriter_fourcc(*'avc1')
+        # Use FFmpeg with hardware acceleration (VideoToolbox on Mac)
+        # We use a high bitrate to ensure quality is maintained
+        cmd = [
+            'ffmpeg',
+            '-y',                              # Overwrite output
+            '-f', 'image2pipe',                # Input format
+            '-vcodec', 'mjpeg',                # Input codec
+            '-r', str(fps),                    # Input frame rate
+            '-i', '-',                         # Read from stdin
+            '-vcodec', 'h264_videotoolbox',    # Mac hardware encoder
+            '-b:v', '50.0M',                   # Very high bitrate for maximum quality
+            '-pix_fmt', 'yuv420p',             # Compatible pixel format
+            filename
+        ]
         
-        # Decode first frame to get size
-        first_frame = cv2.imdecode(frames[0][1], cv2.IMREAD_COLOR)
-        height, width, _ = first_frame.shape
-        
-        out = cv2.VideoWriter(filename, fourcc, fps, (width, height))
-        
-        for _, jpeg_data in frames:
-            frame = cv2.imdecode(jpeg_data, cv2.IMREAD_COLOR)
-            out.write(frame)
-            
-        out.release()
-        return True
+        try:
+            process = subprocess.Popen(cmd, stdin=subprocess.PIPE, stderr=subprocess.DEVNULL)
+            for _, jpeg_data in frames:
+                process.stdin.write(jpeg_data.tobytes())
+            process.stdin.close()
+            process.wait()
+            print(f"Clip processed instantly using FFmpeg: {filename}")
+            return True
+        except Exception as e:
+            print(f"FFmpeg encoding failed: {e}")
+            return False

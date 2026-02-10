@@ -4,7 +4,7 @@ import os
 import time
 
 app = Flask(__name__)
-capture_engine = HFRCapture(device_id=0) # Adjust device_id as needed
+capture_engine = HFRCapture(device_id=0, buffer_seconds=45) # 45s sliding window
 
 def gen_preview():
     while True:
