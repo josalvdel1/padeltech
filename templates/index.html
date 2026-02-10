@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>VAR Tennis Pro - Análisis HFR</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/styles.css">
+</head>
+
+<body>
+    <div class="app-container">
+        <main>
+            <!-- SCREEN 1: LIVE VIEW -->
+            <section id="liveView" class="view-container">
+                <header class="live-header">
+                    <div class="logo">VAR<span>TENNIS</span>PRO</div>
+                    <div class="status-indicator">
+                        <span id="liveFPS">0 FPS</span>
+                    </div>
+                </header>
+
+                <div class="video-section live">
+                    <div class="video-wrapper">
+                        <img id="liveFeed" class="live-feed" src="" alt="Live Feed">
+                        <div id="liveBadge" class="mode-badge hidden">LIVE MODE</div>
+                    </div>
+                </div>
+
+                <div class="controls-section centered">
+                    <button id="btnStart" class="btn btn-primary btn-lg">INICIAR CÁMARA</button>
+                    <button id="btnSave" class="btn btn-secondary btn-lg" disabled>GENERAR REPETICIÓN (VAR)</button>
+                </div>
+            </section>
+
+            <!-- SCREEN 2: ANALYSIS VIEW -->
+            <section id="analysisView" class="view-container hidden">
+                <div class="header-compact">
+                    <button id="btnBack" class="btn btn-secondary btn-sm">← VOLVER A LIVE</button>
+                </div>
+
+                <div class="video-section analysis">
+                    <div class="video-wrapper">
+                        <video id="varVideo" playsinline></video>
+                        <div id="impactOverlay" class="impact-overlay">Impacto detectado</div>
+
+                        <div class="video-info-overlay">
+                            <span id="currentTime">00:00.000</span>
+                            <span id="frameCounter">Frame: 0</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="analysis-controls">
+                    <div class="playback-grid">
+                        <div class="control-group playback-controls">
+                            <button id="btnPrev10" class="btn btn-icon btn-secondary">«</button>
+                            <button id="btnPrevFrame" class="btn btn-icon">‹</button>
+                            <button id="btnPlayPause" class="btn btn-icon">▶</button>
+                            <button id="btnNextFrame" class="btn btn-icon">›</button>
+                            <button id="btnNext10" class="btn btn-icon btn-secondary">»</button>
+                        </div>
+
+                        <div class="control-group speed-controls">
+                            <button class="btn btn-speed" data-speed="0.1">0.1x</button>
+                            <button class="btn btn-speed" data-speed="0.25">0.25x</button>
+                            <button class="btn btn-speed" data-speed="0.5">0.5x</button>
+                            <button class="btn btn-speed active" data-speed="1.0">1.0x</button>
+                        </div>
+                    </div>
+
+                    <div id="timelineContainer" class="timeline-container">
+                        <input type="range" id="timelineSlider" class="timeline-slider" min="0" max="100" step="0.1"
+                            value="0">
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+    <script src="/static/js/var.js"></script>
+</body>
+
+</html>
